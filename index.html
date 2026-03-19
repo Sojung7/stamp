@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>개인 도장 생성기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .seal-font {
+            font-family: 'Nanum Myeongjo', serif;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.05));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+        <h1 class="text-2xl font-bold text-gray-800 mb-2 text-center">개인 도장 생성기</h1>
+        <p class="text-sm text-gray-500 mb-6 text-center">이름을 입력하여 선명한 타원형 도장을 만들어보세요.</p>
+
+        <div class="space-y-4">
+            <!-- 입력 영역 -->
+            <div>
+                <label for="nameInput" class="block text-sm font-medium text-gray-700 mb-1">이름 (최대 4자)</label>
+                <input type="text" id="nameInput" maxlength="4" placeholder="성함을 입력하세요" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all">
+            </div>
+
+            <!-- 색상 선택 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">인주 색상</label>
+                <div class="flex gap-2">
+                    <button onclick="changeColor('#B22222')" class="w-8 h-8 rounded-full bg-[#B22222] border-2 border-white ring-1 ring-gray-200" title="기본 인주색"></button>
+                    <button onclick="changeColor('#CC0000')" class="w-8 h-8 rounded-full bg-[#CC0000] border-2 border-white ring-1 ring-gray-200" title="밝은 빨강"></button>
+                    <button onclick="changeColor('#000000')" class="w-8 h-8 rounded-full bg-[#000000] border-2 border-white ring-1 ring-gray-200" title="검정색"></button>
+                </div>
+            </div>
+
+            <!-- 결과물 미리보기 -->
+            <div class="flex justify-center py-6 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                <canvas id="sealCanvas" width="300" height="400"></canvas>
+            </div>
+
+            <!-- 버튼 영역 -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="clearAll()" class="py-3 px-4 bg-gray-200 text-gray-700 font-bold rounded-lg hover:bg-gray-300 transition-colors">
+                    지우기
+                </button>
+                <button onclick="downloadSeal()" class="py-3 px-4 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors shadow-lg shadow-red-200">
+                    다운로드
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-8 text-gray-400 text-xs text-center">
+        © 2024 Seal Maker App for 소정님<br>
+        <span class="mt-1 block">전문적인 연구와 행정 업무를 지원합니다.</span>
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('sealCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        
+        let sealColor = '#B22222';
+
+        window.onload = () => {
+            drawSeal("");
+        };
+
+        nameInput.addEventListener('input', (e) => {
+            drawSeal(e.target.value);
+        });
+
+        function changeColor(color) {
+            sealColor = color;
+            drawSeal(nameInput.value);
+        }
+
+        function drawSeal(name) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (!name) {
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.setLineDash([5, 5]);
+                drawEllipse(ctx, 150, 200, 100, 160);
+                ctx.stroke();
+                return;
+            }
+
+            ctx.setLineDash([]);
+            const centerX = 150;
+            const centerY = 200;
+            const radiusX = 90;
+            const radiusY = 140;
+
+            // 1. 타원 테두리 (여백 확보를 위해 두께 유지 및 선명도 강화)
+            ctx.beginPath();
+            ctx.lineWidth = 9;
+            ctx.strokeStyle = sealColor;
+            drawEllipse(ctx, centerX, centerY, radiusX, radiusY);
+            ctx.stroke();
+
+            // 2. 텍스트 설정 (테두리와 겹치지 않도록 크기 축소)
+            ctx.fillStyle = sealColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const chars = name.split('');
+            let fontSize;
+            let spacing;
+
+            // 글자 수에 따른 동적 크기 조절 (기존보다 약 15~20% 축소)
+            if (chars.length === 1) {
+                fontSize = 100; // 120 -> 100
+                spacing = 0;
+            } else if (chars.length === 2) {
+                fontSize = 85;  // 100 -> 85
+                spacing = 100;  // 110 -> 100
+            } else if (chars.length === 3) {
+                fontSize = 72;  // 85 -> 72
+                spacing = 85;   // 95 -> 85
+            } else {
+                fontSize = 62;  // 75 -> 62
+                spacing = 75;   // 85 -> 75
+            }
+
+            ctx.font = `bold ${fontSize}px 'Nanum Myeongjo'`;
+
+            // 세로 정렬 위치 계산
+            const totalHeight = (chars.length - 1) * spacing;
+            let startY = centerY - (totalHeight / 2);
+
+            chars.forEach((char, index) => {
+                ctx.fillText(char, centerX, startY + (index * spacing));
+            });
+        }
+
+        function drawEllipse(ctx, x, y, rw, rh) {
+            ctx.beginPath();
+            ctx.ellipse(x, y, rw, rh, 0, 0, 2 * Math.PI);
+        }
+
+        function clearAll() {
+            nameInput.value = "";
+            drawSeal("");
+        }
+
+        function downloadSeal() {
+            if (!nameInput.value) return;
+            const link = document.createElement('a');
+            link.download = `도장_${nameInput.value}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
